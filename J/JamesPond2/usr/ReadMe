@@ -1,29 +1,40 @@
 Short : HD-Installer for James Pond 2 - Robocod ECS/AGA/CD32
 Type : game/patch
-Author : MiCK, JOTD, C-Fou!, StingRay
+Author : MiCK, JOTD, C-Fou!, StingRay, Vanfanel
 
- OCS HD INSTALLER V1.3 by StingRay (13-Mar-2015)
- AGA HD INSTALLER V2.0 by C-Fou! & JOTD
+ OCS HD INSTALLER V1.3 by StingRay (13-Mar-2015) & V1.4 by Vanfanel (2-Dec-2026)
+ AGA HD INSTALLER V2.1 by C-Fou! & JOTD & Vanfanel
 CD32 HD INSTALLER V1.0 by JOTD
 
 
  That install applies to "James Pond 2 ECS/AGA" © 1991-93 Millennium - 1 disk
- Slave requires WHDLoad V10+ (v15 for CD32 version, v17+ for OCS version)
- Game needs 512Kb Of Chipmem & 1Mb of Fastmem (for OCS version)
-            2 MB Of Chipmem & 1Mb of Fastmem (for AGA version)
-            2 MB Of Chipmem & 0.5MB of Fastmem (for CD32² version)
+ Slave requires WHDLoad V17+ (all versions).
+ Memory requested by the slaves (Chipmem / Expansion memory):
+             512 KiB /  512 KiB (OCS version)
+            2044 KiB / 1536 KiB (AGA version)
+            1536 KiB /  640 KiB (CD32 version)
+ Expansion memory includes Kickstart emulation where applicable.
+ Additional memory may be required for WHDLoad and Preload.
 
  --------------------------------------------------------------------------
 History:
 
 *** OCS version ***
 
+v1.4 (2-Dec-2026) done by Vanfanel
+ - Added jump on 2nd/blue button (CUSTOM2)
+ - Force blitter waits on 68000 has been moved to CUSTOM3, as most installs
+   use CUSTOM2 for the 2nd/blue button jump feature
+ - Second-button jump patch targets the original OCS version; compatibility
+   with the Kixx re-release is not verified.
+
 v1.3 (13-Mar-2015) done by StingRay
  - completely redone
  - RawDic imager
  - uses real files
  - uses WHDLoad v17+ features
- - blitter waits only installed on 68010+ machines (CUSTOM2 to force on 68000)
+ - blitter waits only installed on 68010+ machines (CUSTOM2 to force on 68000
+   in v1.3; moved to CUSTOM3 in v1.4)
  - copperlist bug fixed
  - 68000 quitkey support
  - sources included
@@ -71,12 +82,15 @@ F6 - PAL
 F7 - NTSC
 
  Blitter wait patches are only installed on 68010+ machines, you can force
- them on 68000 machines with CUSTOM2.
+ them on 68000 machines with CUSTOM3
 
  Have fun with the game.
  Sting, 13-Mar-2015
 
 *** AGA version ***
+
+v2.1 (2-Dec-2026) done by Vanfanel
+ - Added jump on 2nd/blue button (CUSTOM2)
 
 v2.0 (11-april-2018) done by JOTD:
  - completely rewritten
@@ -98,7 +112,8 @@ v1.x (29-june-2007) done by CFou!
 
 v1.0 (29-june-2007) done by JOTD:
  - needs Kick40068.A1200/Kick40068.A4000 file in devs:kickstarts
- - No need for CD32 joypad to play the CD32 version (use function keys for extra buttons)
+ - No need for CD32 joypad to play the CD32 version (use F1-F6 for extra buttons)
+ - CUSTOM4=1 forces English language
 
 
 Requirements (AGA & CD³² versions):
