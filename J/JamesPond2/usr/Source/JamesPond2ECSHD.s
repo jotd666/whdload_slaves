@@ -21,6 +21,8 @@
 *** History			***
 ***********************************
 
+; 02-Dec-2026	- v1.4 by Vanfanel: optional second-button jump (CUSTOM2=1)
+;		- force blitter waits moved to CUSTOM3
 ; 13-May-2015	- PowerPacker decruncher code optimised a bit and code
 ; (Friday)	  cleaned up
 ;		- fixed the annoying problem with Escape (game restarted
@@ -39,14 +41,14 @@
 ; 10-Mar-2015	- work started
 
 
-	INCDIR	SOURCES:INCLUDE/
-	INCLUDE	WHDLoad.i
+	INCDIR	"include/"
+	INCLUDE	"whdload.i"
 	
 
 FLAGS		= WHDLF_NoError|WHDLF_ClearMem|WHDLF_EmulTrap
 DEBUGKEY	= $58		; F9
 QUITKEY		= $59		; F10
-DEBUG
+;DEBUG           ; production: load game from data/, not SOURCES:
 
 ; absolute skip
 PL_SA	MACRO
@@ -72,7 +74,7 @@ HEADER	SLAVE_HEADER		; ws_security + ws_ID
 	dc.l	524288		; ws_ExpMem
 	dc.w	.name-HEADER	; ws_name
 	dc.w	.copy-HEADER	; ws_copy
-	dc.w	.info-HEADER	; ws_info
+	dc.w	JP2_Info-HEADER	; ws_info
 
 ; v16
 	dc.w	0		; ws_kickname
@@ -80,15 +82,10 @@ HEADER	SLAVE_HEADER		; ws_security + ws_ID
 	dc.w	0		; ws_kickcrc
 
 ; v17
-	dc.w	.config-HEADER	; ws_config
+	dc.w	JP2_Config-HEADER	; ws_config (relative to slave header)
 
 
-.config	dc.b	"C1:X:Unlimited Lives:0;"
-	dc.b	"C1:X:Unlimited Energy:1;"
-	dc.b	"C1:X:Unlimited Credits:2;"
-	dc.b	"C1:X:Enable Built-In Cheat:3;"
-	dc.b	"C2:B:Force Blitter Waits on 68000"
-	dc.b	0
+.legacy_config	dcb.b	135,0	; reserved: preserve original code offsets
 
 .dir	IFD	DEBUG
 	dc.b	"SOURCES:WHD_Slaves/JamesPond2/"
@@ -96,11 +93,10 @@ HEADER	SLAVE_HEADER		; ws_security + ws_ID
 	dc.b	"data",0
 .name	dc.b	"James Pond 2 - Codename RoboCod",0
 .copy	dc.b	"1991 Millennium",0
-.info	dc.b	"Installed by StingRay/[S]carab^Scoopex",10
+.legacy_info	dcb.b	64,0	; reserved: preserve original code offsets
 	IFD	DEBUG
-	dc.b	"DEBUG!!! "
+	dcb.b	9,0
 	ENDC
-	dc.b	"Version 1.2 (13.03.2015)",0
 
 Name	dc.b	"JP2_000",0
 	CNOP	0,2
@@ -116,7 +112,7 @@ CPUFLAGS	dc.l	0
 ; bit 3: built-in cheat on/off
 TRAINEROPTIONS	dc.l	0
 
-		dc.l	WHDLTAG_CUSTOM2_GET
+		dc.l	WHDLTAG_CUSTOM3_GET
 FORCEBLITWAITS	dc.l	0
 
 		dc.l	TAG_END
@@ -225,8 +221,8 @@ Patch	lea	resload(pc),a1
 	move.l	HEADER+ws_ExpMem(pc),(a0)+	; start of ext. mem
 	move.l	#$80000,(a0)			; size of ext. mem
 
-; and start game
-	jmp	$500.w
+; and start game (after the optional second-button hooks)
+	bra.w	JP2_Install
 
 
 .patch	lea	$500.w,a1
@@ -638,3 +634,120 @@ PP_DECRUNCH
 	bcs.b	.loop
 
 .exit	rts
+
+
+;===========================================================================
+; Optional second-button jump (CUSTOM2=1), retail JP2_000 (CRC $6E83).
+; The original game is already decompressed and patched at $500. Validate
+; all six signatures before writing any hooks. Keep FIRE+UP for stretching.
+; CUSTOM3 retains the original force-blitter-waits functionality.
+;===========================================================================
+JP2_Install:
+	movem.l	d0-d7/a0-a6,-(sp)
+	movea.l	resload(pc),a2
+	lea	JP2_Custom2Tags(pc),a0
+	jsr	resload_Control(a2)
+	move.l	JP2_Custom2Value(pc),d0
+	cmpi.l	#1,d0
+	bne.w	JP2_StartGame
+
+	cmpi.l	#$4A381E8E,$0000EEBC.l
+	bne.w	JP2_StartGame
+	cmpi.l	#$67000102,$0000EEC0.l
+	bne.w	JP2_StartGame
+	cmpi.l	#$11F81E8E,$0000EFC4.l
+	bne.w	JP2_StartGame
+	cmpi.l	#$4A381E8E,$000100B2.l
+	bne.w	JP2_StartGame
+	cmpi.w	#$1E93,$0000EFC8.l
+	bne.w	JP2_StartGame
+	cmpi.w	#$660A,$000100B6.l
+	bne.w	JP2_StartGame
+
+	; Direct JMP absolute-long hooks, matching the tested binary.
+	move.w	#$4EF9,$0000EEBC.l
+	lea	JP2_Button2_Entry(pc),a0
+	move.l	a0,$0000EEBE.l
+	move.w	#$4EF9,$0000EFC4.l
+	lea	JP2_Button2_Latch(pc),a0
+	move.l	a0,$0000EFC6.l
+	move.w	#$4EF9,$000100B2.l
+	lea	JP2_Button2_Height(pc),a0
+	move.l	a0,$000100B4.l
+	jsr	resload_FlushCache(a2)
+JP2_StartGame:
+	movem.l	(sp)+,d0-d7/a0-a6
+	jmp	$500.w
+
+; Return D0=-1 if the second button or original FIRE+UP is held, else 0.
+JP2_TestJump:
+	move.w	#$FF00,$DFF034.l
+	move.w	$DFF016.l,d0
+	btst	#14,d0
+	beq.w	JP2_Pressed
+	tst.b	$1E92.w
+	beq.w	JP2_NotPressed
+	tst.b	$1E8E.w
+	beq.w	JP2_NotPressed
+JP2_Pressed:
+	moveq	#-1,d0
+	rts
+JP2_NotPressed:
+	moveq	#0,d0
+	rts
+
+; Replace TST.B UP / BEQ.W. Preserve D0 exactly as in the tested slave.
+JP2_Button2_Entry:
+	move.l	d0,-(sp)
+	bsr.w	JP2_TestJump
+	tst.b	d0
+	beq.w	JP2_NoJump
+	move.l	(sp)+,d0
+	jmp	$0000EEC4.l
+JP2_NoJump:
+	move.l	(sp)+,d0
+	jmp	$0000EFC4.l
+
+; Store previous effective jump state for edge detection.
+JP2_Button2_Latch:
+	move.l	d0,-(sp)
+	bsr.w	JP2_TestJump
+	move.b	d0,$1E93.w
+	move.l	(sp)+,d0
+	jmp	$0000EFCA.l
+
+; Preserve variable jump height.
+JP2_Button2_Height:
+	move.l	d0,-(sp)
+	bsr.w	JP2_TestJump
+	tst.b	d0
+	bne.w	JP2_HighJump
+	move.l	(sp)+,d0
+	jmp	$000100B8.l
+JP2_HighJump:
+	move.l	(sp)+,d0
+	jmp	$000100C2.l
+
+	dc.l	0			; unused reserved longword in tested extension
+JP2_Custom2Tags:
+	dc.l	WHDLTAG_CUSTOM2_GET
+JP2_Custom2Value:
+	dc.l	0
+	dc.l	TAG_END
+JP2_Config:
+	dc.b	"C1:X:Unlimited Lives:0;"
+	dc.b	"C1:X:Unlimited Energy:1;"
+	dc.b	"C1:X:Unlimited Credits:2;"
+	dc.b	"C1:X:Enable Built-In Cheat:3;"
+	dc.b	"C2:B:Enable 2-Button Jump;"
+	dc.b	"C3:B:Force Blitter Waits on 68000",0
+	cnop	0,4
+
+JP2_Info:
+	dc.b	"Installed by StingRay/[S]carab^Scoopex",10
+	dc.b	"Updated by Vanfanel",10
+	IFD	DEBUG
+	dc.b	"DEBUG!!! "
+	ENDC
+	dc.b	"Version 1.4 (02.12.2026)",0
+	cnop	0,4
