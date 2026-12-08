@@ -41,7 +41,15 @@
  or	aminet:dev/misc/whdload#?
  and	aminet:game/patch/
 
+ version 1.1 (16.11.2026):
+ - NTSC version supported
+ - option to swap buttons in 2 button mode to match arcade conventions
+ - added icons by EAB members
+ 
  version 1.0 (15.11.2026) done by JOTD:
  - CACR/VBR/PCR accesses removed
  - in-game quitkey
  - system friendly installer
+
+
+note: only v1.0 is supported. v1.01 is not supported

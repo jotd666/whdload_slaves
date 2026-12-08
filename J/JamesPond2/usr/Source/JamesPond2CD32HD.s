@@ -55,8 +55,7 @@ IOCACHE		= 10000
 
 FORCEPAL
 ;DUMMY_CD_DEVICE = 1
-USE_DISK_LOWLEVEL_LIB
-USE_DISK_NONVOLATILE_LIB
+
 
 ;============================================================================
 
@@ -64,8 +63,8 @@ slv_Version	= 17
 slv_Flags	= WHDLF_NoError|WHDLF_Examine
 slv_keyexit	= $5D	; num '*'
 
-	INCLUDE	kick31cd32.s
-	INCLUDE	fakepad.s
+	INCLUDE	whdload/kick31.s
+
 
 ;============================================================================
 
@@ -118,6 +117,9 @@ _envvar:
 _args		dc.b	10
 _args_end
 	dc.b	0
+	dc.b	"$VER: James Pond 2 "
+	DECL_VERSION
+	dc.b	0
 ENVBUF_LEN= 20
 _envbuf:
 	ds.b	ENVBUF_LEN,0
@@ -143,7 +145,6 @@ _bootdos
 		lea	_rampath(pc),a1
 		bsr	_dos_assign
 
-		bsr	_patch_joypad
 
 _loop
 	;load & execute menu

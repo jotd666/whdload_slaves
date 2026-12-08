@@ -2,6 +2,8 @@ Short : HD-Installer for James Pond 2 - Robocod ECS/AGA/CD32
 Type : game/patch
 Author : MiCK, JOTD, C-Fou!, StingRay
 
+unified v2.0 by JOTD with second button fix by Vanfanel/Claude
+
  OCS HD INSTALLER V1.3 by StingRay (13-Mar-2015)
  AGA HD INSTALLER V2.0 by C-Fou! & JOTD
 CD32 HD INSTALLER V1.0 by JOTD
@@ -15,6 +17,16 @@ CD32 HD INSTALLER V1.0 by JOTD
 
  --------------------------------------------------------------------------
 History:
+
+*** all versions ***
+
+version 2.0 (08-12-2026):
+
+- added 2 button jump for ECS & AGA
+- slave source cleanup, builds without legacy CD32 emulation
+
+note: the buttons are reverted between CD32 (fire: jump, 2nd: increase body) and patched ECS/AGA
+(fire: increase body, 2nd button: jump)
 
 *** OCS version ***
 

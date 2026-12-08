@@ -36,11 +36,11 @@ APPLY_PATCHLIST:MACRO
 	movem.l	(A7)+,A0-A2/D0-D1
 	ENDM
 
-
+;CHIP_ONLY
 ;============================================================================
 
-	IFD	DEBUG
-CHIPMEMSIZE	= $80000
+	IFD	CHIP_ONLY
+CHIPMEMSIZE	= $200000
 FASTMEMSIZE	= $0000
 	ELSE
 CHIPMEMSIZE	= $80000
@@ -64,7 +64,7 @@ BOOTBLOCK
 ;============================================================================
 
 
-slv_Version	= 16
+slv_Version	= 17
 slv_Flags	= WHDLF_NoError|WHDLF_EmulPriv
 slv_keyexit	= $5D	; num '*'
 
@@ -78,7 +78,7 @@ slv_keyexit	= $5D	; num '*'
 
 
 DECL_VERSION:MACRO
-	dc.b	"1.0"
+	dc.b	"1.1"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"
@@ -91,8 +91,8 @@ DECL_VERSION:MACRO
 
 
 slv_name	dc.b	"Super Mario Bros"
-		IFD	DEBUG
-		dc.b	"(DEBUG)"
+		IFD	CHIP_ONLY
+		dc.b	" (CHIP ONLY)"
 		ENDC
 		dc.b	0
 slv_copy		dc.b	"2026 AgnusCopperfield^SSB",0
@@ -101,6 +101,12 @@ slv_info		dc.b	"Install by JOTD",10,10
 		DECL_VERSION
 		dc.b	0
 slv_CurrentDir
+	dc.b	0
+
+;---
+slv_config
+	dc.b	"C2:X:swap buttons:0;"
+
 	dc.b	0
 
 	dc.b	"$","VER: slave "
@@ -204,10 +210,15 @@ patch_game:
 	movem.l	d0-a6,-(a7)
 	move.l	_resload(pc),a2
 	move.l	a0,a1
-	lea	pl_game(pc),a0
+	lea	pl_game_pal(pc),a0
+	cmp.l	#$d03c000c,($5804,a1)
+	beq		.1
+	lea	pl_game_ntsc(pc),a0	
+.1:
 	jsr		resload_Patch(a2)
 	movem.l	(a7)+,d0-a6
 	rts
+	
 run_another:
 	MOVE.L	#$43504231,D1		;24376: 223c43504231
 	MOVE.L	#$00018a84,D2		;2437c: 243c00018a84
@@ -223,6 +234,14 @@ run_another2:
 	bsr	patch_game
 	JMP	(A0)			;24426: 4ed0
 
+test_jump:
+	BTST	#6,22(A6)
+	rts
+	
+test_fire:
+	BTST	#7,$bfe001
+	rts
+	
 ;---------------
 
 pl_bootblock:
@@ -230,9 +249,26 @@ pl_bootblock:
 	PL_PS	$62,go
 	PL_END
 
-pl_game:
+
+; main game
+pl_game_pal:
 	PL_START
+	PL_P	$2e610,_flushcache
 	PL_PSS	$30b2e,check_quitkey,4
+	PL_IFC2X 	0
+	PL_PSS		$30b8a,test_jump,2
+	PL_PS		$30ba2,test_fire
+	PL_ENDIF
+	PL_END
+	
+pl_game_ntsc:
+	PL_START
+	PL_P	$2e564,_flushcache
+	PL_PSS	$30a72,check_quitkey,4
+	PL_IFC2X 	0
+	PL_PSS		$30ace,test_jump,2
+	PL_PS		$30ae6,test_fire
+	PL_ENDIF
 	PL_END
 	
 pl_boot:
@@ -262,6 +298,8 @@ pl_prog:
 	
 _tag		dc.l	WHDLTAG_CUSTOM1_GET
 _custom1	dc.l	0
+		dc.l	WHDLTAG_CUSTOM2_GET
+_custom2	dc.l	0
 		dc.l	0
 boot_base:
 	dc.l	0
