@@ -35,7 +35,7 @@
 ;============================================================================
 
 	IFND	CHIP_ONLY
-CHIPMEMSIZE	= $80000
+CHIPMEMSIZE	= $A0000
 FASTMEMSIZE	= $80000
 BLACKSCREEN
 	ELSE
@@ -58,7 +58,7 @@ SEGTRACKER
 ;============================================================================
 
 
-slv_Version	= 19
+slv_Version	= 20
 slv_Flags	= WHDLF_NoError|WHDLF_Examine
 slv_keyexit	= $5D	; num '*'
 
@@ -76,7 +76,7 @@ IGNORE_JOY_DIRECTIONS
     ENDC
     
 DECL_VERSION:MACRO
-	dc.b	"1.0"
+	dc.b	"1.1"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"
@@ -114,7 +114,10 @@ slv_config:
 	dc.b	0
 
 	EVEN
-
+slv_MemConfig 
+	dc.l   $80000,$80000+KICKSIZE       ; 700kb Chip, 512 kb exp
+    dc.l   $100000,KICKSIZE   ; 1MB KiB Chip, 512 KiB Exp
+         dc.l   0               ; end of list
 ;============================================================================
 
 

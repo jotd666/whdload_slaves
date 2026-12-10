@@ -54,7 +54,7 @@ FASTMEMSIZE = $80000
 	ENDC
 	
 DECL_VERSION:MACRO
-	dc.b	"3.2"
+	dc.b	"3.3"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"
@@ -96,7 +96,7 @@ _config:
 		dc.b	"BW;"
 		dc.b    "C3:L:Level set:Original Game,The Payoff;"
 		dc.b    "C1:X:free savegames:0;"			
-		dc.b    "C1:X:energy drain - F5 off - F6 back on:1;"			
+		dc.b    "C1:X:cheat keys - F5 invincible - F6 normal:1;"			
 		dc.b	0
 
 		dc.b	"$","VER: slave "
@@ -682,7 +682,7 @@ _kbint_v\1:
 	IFND	LOW_MEMORY
 	add.l	_expmem(pc),a0
 	ENDC
-	move.l	d0,(a0)
+	move.l	d1,(a0)
 	bsr	_flushcache
 .skip
 	movem.l	(A7)+,d1/a0
