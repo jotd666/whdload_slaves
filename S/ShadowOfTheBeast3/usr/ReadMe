@@ -17,9 +17,12 @@ REQUIREMENTS:
 - Slave requires WHDLoad V19+ and RawDIC
 - Game requires 512Kb chip mem (+2.9Mb other memory for preload option)
 
-- fixed newicon slave name (issue #0005523)
 
-TODO: fix graphic glitches on joypad controls: cycle exact level 2 when balls fall, try to jump
+Version 2.2 (.12.2026) done by JOTD (with help of Claude A.I.):
+- TODO make meta controls work again 2nd button okay, check grenade, pause...
+- really fixed graphic glitches (it was a async blitter race condition triggered
+  by the longer read of the CD32 joypad) (issue #0005420)
+- fixed newicon slave name (issue #0005523)
 
 Version 2.1 (27.02.2022) done by JOTD 
 - fixed graphic glitches (joypad controls) and 3-button joystick support (issue #0005420)

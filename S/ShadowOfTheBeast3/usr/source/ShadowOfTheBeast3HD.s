@@ -89,7 +89,7 @@ DECL_VERSION:MACRO
 	
 base
 		SLAVE_HEADER		;ws_Security + ws_ID
-		dc.w	17		;ws_Version
+		dc.w	19		;ws_Version
 		dc.w	WHDLF_NoError|WHDLF_EmulTrap|WHDLF_ClearMem	;ws_flags
 		dc.l	$80000		;ws_BaseMemSize
 		dc.l	0		;ws_ExecInstall
@@ -142,6 +142,8 @@ _config
 	DECL_VERSION
 	dc.b	0
 	CNOP 0,2
+
+ORIG_LEVEL3 = $07b16
 
 IGNORE_JOY_DIRECTIONS	
 	include	ReadJoyPad.s
@@ -426,8 +428,6 @@ JoyPatch:
 	move.w	command(pc),D0
 	bne.b	.action
 .cont
-	tst.b	($30E).W
-	beq.b	.loop
 	move.w	(sp)+,D0
 	rts
 
@@ -574,6 +574,7 @@ go
     move.l  #JPB_BTN_BLU,(a0)
 
 .patch
+	move.l	#ORIG_LEVEL3,$BC.W	; change trap #15 with vblank		
 	move.l	_resload(pc),a2
 	lea	pl_main(pc),a0
 	sub.l	a1,a1
@@ -600,7 +601,10 @@ pl_main
 	; *** installs the quit patch (jotd)
 
 	PL_PS	$7BEE,kbint2
-
+	PL_NOP	$07c04,6		; no write to bfec01
+	PL_NOP	$07c16,6		; no write to bfec01
+	PL_W	$07c2e+2,$8		; normal kb ack
+	
     PL_IFC1X    0
     PL_W    $758A,$4a38
     PL_ENDIF
@@ -616,17 +620,16 @@ pl_main
 
 
 	PL_P	$7BD0,joypad_meta_controls
-	PL_P	$7778,JoyPatch
 
-    
-    PL_PSS  $7bc0,read_fire,2
+
+	PL_PSS	$8946,.scroll_blit_guard,6    
 
     PL_IFC2
-    PL_PSS   $07b72,.vbl_hook_1,2
+    PL_PSS   $07b72,joypad_button_jump,2
     PL_PS   $05c64,is_jump_because_up
-
-    PL_ELSE
-    PL_PSS  $07b72,.vbl_hook_2,2    
+	
+    PL_PSS  $7bc0,read_fire,2
+	PL_P	$573e,.main_sync
     PL_ENDIF
     
     
@@ -635,32 +638,52 @@ pl_main
 	PL_PS	$6a9f2,.fixreplay_gameover
 
 	PL_END
+	
+; for years, reading the joypad created graphical bugs in the level
+; where the gold balls drop (one of the 2 immediately accessible levels)
+; Claude found why:
+;
+; When the vblank happens during joypad read, the main loop starts a few
+; lines later. The clear queue then runs while the screen is being drawn,
+; where bitplane DMA slows the blitter down, instead of during the vertical
+; blank. Where there are many bobs and a column scroll in the same frame,
+; the queue isn't finished when $08946 runs.
 
+; fix: Wait for the queue to empty before the scroll blits. The
+; interrupt handler turns INTENA bit 6 off itself after the last entry
+; ($07aaa), so you can wait on that bit. It always clears, because the chain keeps
+; going until the count is negative, and it's already off whenever no queue is running.
 
-
-
-.vbl_hook_1
-	bsr.b	.read_joy
-	bra	joypad_button_jump
-.vbl_hook_2
-	bsr.b	.read_joy
-	bra	joypad_up_jump
-
-.read_joy
+.scroll_blit_guard
+.queue	btst	#6,$1d(a6)	; blitter irq still on: clear queue running
+	bne.b	.queue
+	jsr	$7764		; LAB_0780, game's blitter wait
+	move.l	#$09f00000,$40(a6)
+	rts
+	
+.main_sync:
+	; read pad, store joy_buttons, handle command (pause/restart/quit)
+	; we try to read joypad here
+	move.l	d0,-(a7)
+	move.l	a0,-(a7)
     ; read once
 	moveq.l	#1,D0	; port 1
 	bsr	_read_joystick
-.store
     lea joy_buttons(pc),a0
     move.l  d0,(a0)
-    rts
+	move.l	(a7)+,a0
+	move.l	(a7)+,d0	
+	bsr	JoyPatch
+	jsr	$7774.w		; original sync (clr + wait)
+	jmp	$56c4		; mainloop
 
-  
+
+	
 .wait_button
     JSR $0000ad62
 .loopw
 	btst	#6,$bfe001
-	beq.b	.out
+	beq.b	.outw
 	btst	#7,$bfe001
 	beq.b	.outw
 	bra.b	.loopw
@@ -690,9 +713,6 @@ pl_main
 	beq.b	.fix
 
 .return	movem.l	(a7)+,d0/a0
-	
-	
-
 
 .out	jmp	(a0)
 
@@ -703,7 +723,7 @@ pl_main
 	bsr	_flushcache
 	bra.b	.return
 
-is_jump_because_up
+is_jump_because_up:
     ; when demo is running if we cancel the jump
     ; this leads to the character going off bounds
     ; and crashes the machine!! (remove the test
@@ -1082,6 +1102,7 @@ cheat_bits
         dc.l    0
 		dc.l	WHDLTAG_CUSTOM2_GET
 second_button_jumps
+		dc.l	0
 		dc.l	WHDLTAG_CUSTOM3_GET
 full_joypad_controls
 		dc.l	0
