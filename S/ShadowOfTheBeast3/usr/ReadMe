@@ -18,11 +18,12 @@ REQUIREMENTS:
 - Game requires 512Kb chip mem (+2.9Mb other memory for preload option)
 
 
-Version 2.2 (.12.2026) done by JOTD (with help of Claude A.I.):
-- TODO make meta controls work again 2nd button okay, check grenade, pause...
-- really fixed graphic glitches (it was a async blitter race condition triggered
+Version 2.2 (12.12.2026) done by JOTD (with help of Claude A.I.):
+- really fixed graphic glitches on Fort Dourmoor (it was a async blitter race condition triggered
   by the longer read of the CD32 joypad) (issue #0005420)
 - fixed newicon slave name (issue #0005523)
+- new cheat to unlock all missions
+- uses whdload v19
 
 Version 2.1 (27.02.2022) done by JOTD 
 - fixed graphic glitches (joypad controls) and 3-button joystick support (issue #0005420)
@@ -103,6 +104,13 @@ and if in-game cheat keys are on:
 
 - FORWARD: invincibility (cursor right)
 - BACKWARDS: remove invincibility (cursor left)
+
+Notes for 2.2 (JOTD):
+
+My diagnostic was right but the problems still remained. I asked Claude A.I. to see why it conflicted,
+knowing that the game uses async blitting, one of the most efficients techniques to get good framerate
+but hard to make it right. Claude found a race condition, triggered by the few microseconds needed to read
+the CD32 joypad and proposed a fix. Now it works perfectly, after all those years.
 
 Notes for 2.1 (JOTD):
 

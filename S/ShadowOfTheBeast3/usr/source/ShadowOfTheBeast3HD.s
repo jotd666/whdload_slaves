@@ -76,7 +76,7 @@ PL_PSA	MACRO
 
 	
 DECL_VERSION:MACRO
-	dc.b	"2.1"
+	dc.b	"2.2"
 	IFD BARFLY
 		dc.b	" "
 		INCBIN	"T:date"
@@ -134,6 +134,7 @@ _config
         dc.b    "BW;"
 		dc.b	"C1:X:Infinite lives/retries:0;"
 		dc.b	"C1:X:Enable original in-game keys:1;"
+		dc.b	"C1:X:Unlock all missions:2;"
 		dc.b	"C2:B:Enable second button for jump;"
 		dc.b	"C4:B:Skip Intro;"
 		dc.b	0
@@ -360,8 +361,10 @@ joypad_meta_controls:
 .sksp
 
     move.l  joy_buttons(pc),d0
+	bclr	#28,d0		; remove controller info
 	tst.l	D0
 	beq	int3_exit
+
 	lea	command(pc),A0
 
 	; ** alternate button: change weapon
@@ -390,14 +393,15 @@ joypad_meta_controls:
 	beq.b	.3
 	btst	#JPB_BTN_REVERSE,D0
 	beq.b	.3ok
-	; BWD+FWD at the same time: quit game: TODO
+	; BWD+FWD at the same time: quit game
 	move.w	#COMM_QUITGAME,(A0)
-	bra.b	int3_exit
+	bra		int3_exit
 .3ok
     move.l  cheat_bits(pc),d1
     btst    #1,d1
-    beq.b   int3_exit
+    beq   int3_exit
     ; only active when cheat keys are on
+	move.w	#$F0,$DFF180
 	move.b	#1,$2CB.W   ; cheat on
 	bra	int3_exit
 
@@ -407,6 +411,7 @@ joypad_meta_controls:
 	btst	#JPB_BTN_REVERSE,D0
 	beq.b	.4
 	clr.b	$2CB.W
+	move.w	#$F00,$DFF180
 	bra	int3_exit
 
 	; *** green+yellow: restart part
@@ -434,7 +439,7 @@ JoyPatch:
 .action
 	move.w	A0,-(sp)
 	lea	command(pc),A0
-	clr.w	(A0)
+	clr.w	(A0)			; ack
 	move.w	(sp)+,A0	
 
 	cmp.w	#COMM_RESTART,D0
@@ -622,24 +627,24 @@ pl_main
 	PL_P	$7BD0,joypad_meta_controls
 
 
-	PL_PSS	$8946,.scroll_blit_guard,6    
+	PL_PSS	$8946,.scroll_blit_guard,6    ; else joypad read changes real time and makes blit bug
+	PL_P	$573e,.main_sync
 
     PL_IFC2
     PL_PSS   $07b72,joypad_button_jump,2
     PL_PS   $05c64,is_jump_because_up
 	
     PL_PSS  $7bc0,read_fire,2
-	PL_P	$573e,.main_sync
     PL_ENDIF
     
-    
+	
 ; stingray, 13-jun-2016
 	PL_PS	$5632,.fixreplays
 	PL_PS	$6a9f2,.fixreplay_gameover
 
 	PL_END
 	
-; for years, reading the joypad created graphical bugs in the level
+; for years, reading the joypad created graphical bugs in the Fort Dourmoor level
 ; where the gold balls drop (one of the 2 immediately accessible levels)
 ; Claude found why:
 ;
@@ -673,6 +678,12 @@ pl_main
     move.l  d0,(a0)
 	move.l	(a7)+,a0
 	move.l	(a7)+,d0	
+	move.b	cheat_bits+3(pc),d0
+	btst	#2,d0
+	beq		.1
+	; unlock 2 last missions
+	clr.w	$8D8.W
+.1:
 	bsr	JoyPatch
 	jsr	$7774.w		; original sync (clr + wait)
 	jmp	$56c4		; mainloop
@@ -1103,8 +1114,6 @@ cheat_bits
 		dc.l	WHDLTAG_CUSTOM2_GET
 second_button_jumps
 		dc.l	0
-		dc.l	WHDLTAG_CUSTOM3_GET
-full_joypad_controls
 		dc.l	0
 
 		dc.l	0
